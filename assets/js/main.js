@@ -1,66 +1,144 @@
-let url = location.host;//so it works locally and online
+// ===============================
+// DELETE DRUG
+// ===============================
+document.querySelectorAll("#delete_drug").forEach((form) => {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = form.getAttribute("data-id");
 
-$("table").rtResponsiveTables();//for the responsive tables plugin
+    if (!confirm("Are you sure you want to delete this drug?")) return;
 
-$("#add_drug").submit(function(event){//on a submit event on the element with id add_drug
-    alert($("#name").val() + " sent successfully!");//alert this in the browser
-})
+    try {
+      const res = await fetch(`/api/drugs/${id}`, {
+        method: "DELETE",
+      });
 
+      if (res.ok) {
+        alert("Drug deleted successfully!");
+        window.location.reload();
+      } else {
+        const err = await res.json();
+        alert(`Error: ${err.message}`);
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Failed to delete drug!");
+    }
+  });
+});
 
+// ===============================
+// UPDATE DRUG
+// ===============================
+const updateForm = document.getElementById("update_drug");
+if (updateForm) {
+  updateForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = updateForm.getAttribute("data-id");
 
-$("#update_drug").submit(function(event){// on clicking submit
-    event.preventDefault();//prevent default submit behaviour
+    const formData = new FormData(updateForm);
+    const data = Object.fromEntries(formData.entries());
 
-    //var unindexed_array = $("#update_drug");
-    var unindexed_array = $(this).serializeArray();//grab data from form
-    var data = {}
+    try {
+      const res = await fetch(`/api/drugs/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    $.map(unindexed_array, function(n, i){//assign keys and values from form data
-        data[n['name']] = n['value']
-    })
-
-
-    var request = {//use a put API request to use data from above to replace what's on database
-    "url" : `https://${url}/api/drugs/${data.id}`,
-    "method" : "PUT",
-    "data" : data
+      if (res.ok) {
+        alert("Drug updated successfully!");
+        window.location.href = "/manage";
+      } else {
+        const err = await res.json();
+        alert(`Error: ${err.message}`);
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Update failed!");
+    }
+  });
 }
 
-$.ajax(request).done(function(response){
-    alert(data.name + " Updated Successfully!");
-		window.location.href = "/manage";//redirects to index after alert is closed
-    })
+// ===============================
+// PURCHASE DRUG
+// ===============================
+document.querySelectorAll(".purchase-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const id = btn.getAttribute("data-id");
 
-})
+    const quantity = prompt("Enter quantity to purchase:");
+    if (!quantity || isNaN(quantity) || quantity <= 0) {
+      alert("Invalid quantity!");
+      return;
+    }
 
-if(window.location.pathname == "/manage"){//since items are listed on manage
-    $ondelete = $("table tbody td a.delete"); //select the anchor with class delete
-    $ondelete.click(function(){//add click event listener
-        let id = $(this).attr("data-id") // pick the value from the data-id
+    try {
+      const res = await fetch(`/api/drugs/${id}/purchase`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quantity: Number(quantity) }),
+      });
 
-        let request = {//save API request in variable
-            "url" : `https://${url}/api/drugs/${id}`,
-            "method" : "DELETE"
+      if (res.ok) {
+        alert("Purchase successful!");
+        window.location.reload();
+      } else {
+        const err = await res.json();
+        alert(`Error: ${err.message}`);
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Purchase failed!");
+    }
+  });
+});
+$(document).ready(function () {
+  $(".delete").on("click", function () {
+    const id = $(this).attr("data-id");
+
+    if (confirm("Are you sure you want to delete this drug?")) {
+      $.ajax({
+        url: `/api/drugs/${id}`,
+        type: "DELETE",
+        success: function (result) {
+          alert("Drug deleted successfully!");
+          location.reload();
+        },
+        error: function (err) {
+          alert("Error deleting drug");
+          console.error(err);
         }
+      });
+    }
+  });
+});
+// Handle update drug form
+$("#update_drug").submit(function (event) {
+  event.preventDefault();
 
-        if(confirm("Do you really want to delete this drug?")){// bring out confirm box
-            $.ajax(request).done(function(response){// if confirmed, send API request
-                alert("Drug deleted Successfully!");//show an alert that it's done
-                location.reload();//reload the page
-            })
-        }
+  const id = $("#drugId").val(); // hidden input chứa id thuốc
+  const formData = {
+    name: $("#name").val(),
+    dosage: $("#dosage").val(),
+    card: $("#card").val(),
+    pack: $("#pack").val(),
+    perDay: $("#perDay").val()
+  };
 
-    })
-}
+  $.ajax({
+    url: `/api/drugs/${id}`,
+    type: "PUT",
+    data: formData,
+    success: function (result) {
+      alert("Drug updated successfully!");
+      window.location.href = "/manage"; // quay lại trang manage
+    },
+    error: function (err) {
+      alert("Error updating drug");
+      console.error(err);
+    }
+  });
+});
 
-if(window.location.pathname == "/purchase"){
-//$("#purchase_table").hide();
 
-$("#drug_days").submit(function(event){//on a submit event on the element with id add_drug
-    event.preventDefault();//prevent default submit behaviour
-    $("#purchase_table").show();
-    days = +$("#days").val();
-    alert("Drugs for " + days + " days!");//alert this in the browser
-})
-
-}

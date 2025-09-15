@@ -1,28 +1,45 @@
-const express = require('express');//we installed express using npm previously and we are indicating that it would be used here
-const app = express(); //this assigns express to the variable "app" - anything else can be used.
-const bodyParser = require('body-parser');//body-parser makes it easier to deal with request content by making it easier to use
-const dotenv = require('dotenv').config();//indicates we would be using .env
-const morgan = require('morgan');//this logs requests so you can easily troubleshoot
-const connectMongo = require('./server/database/connect');//requires connect.js file
-const PORT = process.env.PORT || 3100; //uses either what's in our env or 3100 as our port (you can use any unused port)
+// server.js
 
+const express = require("express");
+const dotenv = require("dotenv");
+const morgan = require("morgan");
+const bodyParser = require("body-parser");
+const path = require("path");
 
-app.set('view engine', 'ejs');//Put before app.use, etc. Lets us use EJS for views
-//use body-parser to parse requests
-app.use(bodyParser.urlencoded({extended:true}));
-//indicates which is the folder where static files are served from
-app.use(express.static('assets'));
-//use morgan to log http requests
-app.use(morgan('tiny'));
+const connectDB = require("./server/database/connect");  // ✅ sửa path cho đúng
 
-//connect to Database
-connectMongo(); 
+const app = express();
 
-//load the routes
-app.use('/',require('./server/routes/routes'));//Pulls the routes file whenever this is loaded
+dotenv.config({ path: ".env" });
 
+// log requests
+app.use(morgan("tiny"));
 
-app.listen(PORT, function() {//specifies port to listen on
-	console.log('listening on '+ PORT);
-	console.log(`Welcome to the Drug Monitor App at http://localhost:${PORT}`);
-})
+// connect MongoDB
+connectDB();
+
+// parse request to body-parser
+app.use(bodyParser.urlencoded({ extended: true }));
+
+// set view engine
+app.set("view engine", "ejs");
+
+// load assets
+app.use("/css", express.static(path.resolve(__dirname, "assets/css")));
+app.use("/img", express.static(path.resolve(__dirname, "assets/images")));
+app.use("/js", express.static(path.resolve(__dirname, "assets/js")));
+
+// load routers
+app.use("/", require("./server/routes/routes"));   // ✅ sửa lại đúng file: routes.js
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
+});
+// load the routes
+app.use('/', require('./server/routes/routes'));
+
+// error handler (luôn để cuối cùng)
+const errorHandler = require('./server/middleware/errorHandler');
+app.use(errorHandler);
+

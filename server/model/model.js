@@ -1,30 +1,30 @@
 const mongoose = require('mongoose');
 
-let schema = new mongoose.Schema({
-    name : {
-        type : String,// name would be a string
-        required: true,// name is a required property
-        unique: true // the value of name must be unique
-    },
-    dosage : {
-        type : String,// dosage would be a string
-        required: true,// dosage is a required property
-    },
-    card : {
-        type: Number, // card would be a number
-        required: true
-    },
-    pack : {
-        type: Number,
-        required: true
-    },
-    perDay : {
-        type: Number,
-        required: true,
-        unique: true
-    },
-})
+const schema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,    // name là bắt buộc
+    unique: true       // giá trị name phải duy nhất
+  },
+  dosage: {
+    type: String,
+    required: true     // dosage là bắt buộc
+  },
+  card: {
+    type: Number,
+    required: true     // card là bắt buộc
+  },
+  pack: {
+    type: Number,
+    required: true     // pack là bắt buộc
+  },
+  perDay: {
+    type: Number,
+    required: true     // perDay là bắt buộc
+  }
+});
 
-const DrugDB = mongoose.model('drugs', schema);//drugs specifies the collection name, database to use was specified in connection string
+// Dùng mongoose.models để tránh OverwriteModelError khi import nhiều lần
+const DrugDB = mongoose.models.drugs || mongoose.model('drugs', schema);
 
 module.exports = DrugDB;
